@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Semantic Knowledge Navigator | CogniDocs</title>
+  
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Graph Library -->
+  <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  
+  <!-- Markdown Parser -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --bg-sidebar: #ffffff;
+      --bg-panel: rgba(255, 255, 255, 0.95);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      
+      /* Accents (Soft Blue/Purple as requested) */
+      --accent-primary: #6366f1; /* Indigo */
+      --accent-primary-light: #e0e7ff;
+      --accent-purple: #8b5cf6;
+      --accent-purple-light: #ede9fe;
+      --accent-blue: #3b82f6;
+      --accent-blue-light: #dbeafe;
+      
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 25px -5px rgb(0 0 0 / 0.05), 0 8px 10px -6px rgb(0 0 0 / 0.01);
+      
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    /* --- Left Sidebar --- */
+    .sidebar {
+      width: 320px;
+      min-width: 320px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      z-index: 10;
+    }
+
+    .sidebar-header {
+      padding: 24px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-header-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent-primary-light);
+      color: var(--accent-primary);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sidebar-header-text h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    
+    .sidebar-header-text p {
+      margin: 2px 0 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 0;
+    }
+
+    /* Hierarchy Tree */
+    .unit-container { margin-bottom: 8px; }
+    
+    .unit-title {
+      padding: 10px 24px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+    .unit-title:hover { background: #f1f5f9; }
+    
+    .unit-icon {
+      color: var(--accent-primary);
+      transition: transform 0.2s;
+      width: 16px; height: 16px;
+    }
+    .unit-title.open .unit-icon { transform: rotate(90deg); }
+
+    .topic-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: none;
+    }
+    .topic-list.open { display: block; }
+
+    .topic-item {
+      padding: 8px 24px 8px 48px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s;
+    }
+    .topic-item:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+    .topic-item.active {
+      background: var(--accent-primary-light);
+      color: var(--accent-primary);
+      font-weight: 600;
+      border-right: 3px solid var(--accent-primary);
+    }
+    .topic-item::before {
+      content: '';
+      position: absolute;
+      left: 32px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+    .topic-item.active::before { background: var(--accent-primary); }
+
+    /* --- Main Graph Area --- */
+    .graph-area {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at center, #ffffff 0%, var(--bg-main) 100%);
+      overflow: hidden;
+    }
+
+    #network-graph {
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .graph-overlay-toolbar {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-color);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .graph-overlay-toolbar h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .graph-overlay-toolbar p {
+      margin: 2px 0 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* --- Right AI Panel --- */
+    .ai-panel {
+      width: 450px;
+      min-width: 450px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.03);
+      position: absolute;
+      right: -450px; /* Hidden initially */
+      top: 0;
+      height: 100%;
+      z-index: 20;
+      transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ai-panel.open {
+      right: 0;
+    }
+
+    .panel-header {
+      padding: 24px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.8);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text-main);
+    }
+    .panel-title i { color: var(--accent-purple); }
+
+    .btn-close {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-close:hover {
+      background: #e2e8f0;
+      color: var(--accent-primary);
+    }
+
+    /* --- Graph Toolbar Buttons --- */
+    .btn-control {
+      background: transparent;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-control:hover {
+      background: #f1f5f9;
+      color: var(--accent-primary);
+    }
+    
+    .panel-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px 24px;
+    }
+
+    /* Node Type Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+    }
+    .badge-concept { background: var(--accent-primary-light); color: var(--accent-primary); }
+    .badge-diagram { background: var(--accent-purple-light); color: var(--accent-purple); }
+    .badge-table { background: var(--accent-blue-light); color: var(--accent-blue); }
+
+    .node-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.3;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .node-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .node-meta span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .node-image {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+      background: white;
+    }
+
+    .markdown-body {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #334155;
+    }
+    .markdown-body p { margin-top: 0; margin-bottom: 16px; }
+    
+    /* Markdown Tables */
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      font-size: 0.85rem;
+      background: white;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid var(--border-color);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .markdown-body th { background: #f8fafc; font-weight: 600; color: var(--text-main); }
+
+    .panel-actions {
+      padding: 24px;
+      border-top: 1px solid var(--border-color);
+      background: rgba(255,255,255,0.9);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    
+    .btn-outline {
+      background: white;
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+    
+    .btn-primary {
+      background: var(--accent-primary);
+      color: white;
+    }
+    .btn-primary:hover { background: #4f46e5; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); }
+    
+    .btn-secondary {
+      background: var(--accent-purple);
+      color: white;
+    }
+    .btn-secondary:hover { background: #7c3aed; box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2); }
+
+    /* Utilities */
+    .loading-overlay {
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(4px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 50;
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #e2e8f0;
+      border-top-color: var(--accent-primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+
+  </style>
+</head>
+<body>
+
+  <!-- Left Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-header-icon">
+        <i data-lucide="book-open"></i>
+      </div>
+      <div class="sidebar-header-text">
+        <h2>Document Structure</h2>
+        <p>Select a topic to explore</p>
+      </div>
+    </div>
+    
+    <div class="sidebar-content" id="sidebar-hierarchy">
+      <div class="loading-overlay" id="sidebar-loading" style="position:relative; height: 100px; background: transparent; backdrop-filter: none;">
+        <div class="spinner" style="width:24px; height:24px; border-width: 2px;"></div>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Analyzing structure...</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Graph Area -->
+  <main class="graph-area" id="main-graph-area">
+    <div class="graph-overlay-toolbar">
+      <i data-lucide="git-branch" style="color: var(--accent-primary);"></i>
+      <div>
+        <h3 id="current-topic-label">Semantic Graph</h3>
+        <p>Interactive knowledge relationships</p>
+      </div>
+    </div>
+
+    <div id="network-graph"></div>
+
+    <div class="loading-overlay hidden" id="graph-loading">
+      <div class="spinner"></div>
+      <h3 style="margin:0; color: var(--text-main);">Generating Semantic Subgraph</h3>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 8px;">Analyzing prerequisites, dependents & semantic neighbors...</p>
+    </div>
+
+    <!-- Graph Controls Toolbar -->
+    <div class="graph-controls" style="position:absolute;top:20px;right:20px;background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);border:1px solid #e2e8f0;border-radius:8px;padding:4px;box-shadow:0 4px 16px rgba(0,0,0,0.06);z-index:10;display:flex;gap:4px;">
+      <button class="btn-control" onclick="zoomIn()" title="Zoom In"><i data-lucide="zoom-in" style="width:20px;height:20px;"></i></button>
+      <button class="btn-control" onclick="zoomOut()" title="Zoom Out"><i data-lucide="zoom-out" style="width:20px;height:20px;"></i></button>
+      <button class="btn-control" onclick="fitGraph()" title="Fit View"><i data-lucide="maximize" style="width:20px;height:20px;"></i></button>
+      <button class="btn-control" onclick="toggleFullscreen()" title="Fullscreen"><i data-lucide="monitor" style="width:20px;height:20px;"></i></button>
+    </div>
+
+    <!-- Graph Legend -->
+    <div id="graph-legend" style="position:absolute;bottom:20px;left:20px;background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;font-size:0.75rem;box-shadow:0 4px 16px rgba(0,0,0,0.06);z-index:5;">
+      <div style="font-weight:700;color:#475569;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;">Graph Legend</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;">
+        <div style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:3px;background:#6366f1;display:inline-block;"></span><span style="color:#64748b;">Focus Topic</span></div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:3px;background:#fffbeb;border:1.5px solid #fcd34d;display:inline-block;"></span><span style="color:#64748b;">Prerequisite</span></div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:3px;background:#eef2ff;border:1.5px solid #a5b4fc;display:inline-block;"></span><span style="color:#64748b;">Builds On</span></div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:3px;background:#ecfdf5;border:1.5px solid #6ee7b7;display:inline-block;"></span><span style="color:#64748b;">Related</span></div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:3px;background:#faf5ff;border:1.5px solid #d8b4fe;display:inline-block;"></span><span style="color:#64748b;">Diagram</span></div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:3px;background:#eff6ff;border:1.5px solid #bfdbfe;display:inline-block;"></span><span style="color:#64748b;">Table</span></div>
+      </div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9;display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;align-items:center;gap:8px;"><span style="width:24px;height:2px;background:#f59e0b;display:inline-block;"></span><span style="color:#64748b;">Requires</span></div>
+        <div style="display:flex;align-items:center;gap:8px;"><span style="width:24px;height:2px;background:#6366f1;display:inline-block;"></span><span style="color:#64748b;">Leads To</span></div>
+        <div style="display:flex;align-items:center;gap:8px;"><span style="width:24px;height:0;border-top:2px dashed #10b981;display:inline-block;"></span><span style="color:#64748b;">Semantic</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Right AI Insight Panel -->
+  <aside class="ai-panel" id="ai-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <i data-lucide="sparkles"></i>
+        AI Insight Panel
+      </div>
+      <button class="btn-close" onclick="closeAiPanel()">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+    
+    <div class="panel-content" id="ai-panel-content">
+      <!-- Content injected dynamically -->
+    </div>
+    
+    <div class="panel-actions">
+      <button class="btn btn-outline" id="btn-open-doc" onclick="openInDocument()">
+        <i data-lucide="file-search" style="width:18px;height:18px;"></i> Open in Document
+      </button>
+      <button class="btn btn-secondary" id="btn-gen-video" onclick="generateAiVideo()">
+        <i data-lucide="video" style="width:18px;height:18px;"></i> Generate AI Video
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    // Configuration
+    const API = 'http://localhost:8000';
+    const urlParams = new URLSearchParams(window.location.search);
+    const doc_id = urlParams.get('doc_id') || 'default_doc';
+    const user_id = sessionStorage.getItem('cogni_user') || 'default_user';
+
+    let network = null;
+    let currentSelectedNodeData = null;
+    
+    // Global cache for instant 0-latency loading
+    window.graphCache = {};
+
+    // Initialize Icons
+    lucide.createIcons();
+
+    // 1. Fetch Hierarchy (Sidebar)
+    async function loadHierarchy() {
+      try {
+        const res = await fetch(`${API}/api/hierarchy/${doc_id}?user_id=${user_id}`);
+        if (!res.ok) throw new Error("Failed to load hierarchy");
+        const data = await res.json();
+        renderSidebar(data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('sidebar-hierarchy').innerHTML = `
+          <div style="padding: 24px; color: #ef4444; font-size: 0.9rem; text-align: center;">
+            <i data-lucide="alert-circle" style="margin-bottom:8px;"></i><br>
+            Unable to extract document hierarchy.
+          </div>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    function renderSidebar(data) {
+      const container = document.getElementById('sidebar-hierarchy');
+      container.innerHTML = '';
+
+      if (!data || data.length === 0) {
+        container.innerHTML = '<div style="padding: 24px; color: var(--text-muted); text-align: center;">No topics found.</div>';
+        return;
+      }
+
+      let isFirstTopic = true;
+
+      data.forEach((unit, uIdx) => {
+        const unitDiv = document.createElement('div');
+        unitDiv.className = 'unit-container';
+
+        // Unit Title
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'unit-title open';
+        titleDiv.innerHTML = `
+          <i data-lucide="chevron-right" class="unit-icon"></i>
+          <i data-lucide="book" style="width:16px;height:16px;color:var(--text-muted)"></i>
+          <span>${unit.name}</span>
+        `;
+
+        // Topic List
+        const listUl = document.createElement('ul');
+        listUl.className = 'topic-list open';
+
+        titleDiv.onclick = () => {
+          titleDiv.classList.toggle('open');
+          listUl.classList.toggle('open');
+        };
+
+        unit.topics.forEach(topic => {
+          const li = document.createElement('li');
+          li.className = 'topic-item';
+          li.textContent = topic.name;
+          
+          li.onclick = () => {
+            document.querySelectorAll('.topic-item').forEach(el => el.classList.remove('active'));
+            li.classList.add('active');
+            
+            // Check cache for instant load, otherwise show loading
+            if (!window.graphCache[topic.name]) {
+              document.getElementById('graph-loading').classList.remove('hidden');
+              document.getElementById('graph-loading').querySelector('h3').textContent = 'Generating Semantic Graph...';
+            }
+            fetchFocusedGraph(topic.name);
+          };
+
+          listUl.appendChild(li);
+
+          // Add to sequential preload queue instead of firing immediately
+          window.preloadQueue.push(topic.name);
+
+          // Auto-load first valid topic's graph on initial load
+          if (isFirstTopic) {
+            li.classList.add('active');
+            fetchFocusedGraph(topic.name);
+            isFirstTopic = false;
+          }
+        });
+
+        unitDiv.appendChild(titleDiv);
+        unitDiv.appendChild(listUl);
+        container.appendChild(unitDiv);
+      });
+
+      lucide.createIcons();
+      // Start the gentle background preloading
+      processPreloadQueue();
+    }
+
+    // Gentle sequential background pre-loader
+    window.preloadQueue = [];
+    let isPreloading = false;
+
+    async function processPreloadQueue() {
+      if (isPreloading) return;
+      isPreloading = true;
+      while (window.preloadQueue.length > 0) {
+        const topic = window.preloadQueue.shift();
+        if (!window.graphCache[topic]) {
+          try {
+            const res = await fetch(`${API}/api/graph/focused/${doc_id}?topic=${encodeURIComponent(topic)}&user_id=${user_id}`);
+            if (res.ok) {
+              window.graphCache[topic] = await res.json();
+            }
+          } catch (e) {
+            console.error("Preload failed for", topic);
+          }
+        }
+        // Yield to browser and backend
+        await new Promise(r => setTimeout(r, 50));
+      }
+      isPreloading = false;
+    }
+
+    // 2. Fetch Focused Semantic Subgraph
+    async function fetchFocusedGraph(topic) {
+      document.getElementById('current-topic-label').textContent = topic;
+      closeAiPanel();
+
+      if (window.graphCache[topic]) {
+        // INSTANT RENDER
+        document.getElementById('graph-loading').classList.add('hidden');
+        renderNetworkGraph(window.graphCache[topic]);
+        return;
+      }
+
+      document.getElementById('graph-loading').classList.remove('hidden');
+      try {
+        const res = await fetch(`${API}/api/graph/focused/${doc_id}?topic=${encodeURIComponent(topic)}&user_id=${user_id}`);
+        if (!res.ok) throw new Error("Focused Graph API failed");
+        const data = await res.json();
+        window.graphCache[topic] = data; // Cache it
+        renderNetworkGraph(data);
+      } catch (err) {
+        console.error("Graph Error:", err);
+      } finally {
+        document.getElementById('graph-loading').classList.add('hidden');
+      }
+    }
+
+    // 3. Render Vis.js Graph (React Flow style)
+    function renderNetworkGraph(data) {
+      const container = document.getElementById('network-graph');
+
+      // Node color scheme by nodeType
+      const nodeStyles = {
+        concept:      { bg: '#ffffff', border: '#cbd5e1', font: '#1e293b' },
+        prerequisite: { bg: '#fffbeb', border: '#fcd34d', font: '#92400e' },
+        dependent:    { bg: '#eef2ff', border: '#a5b4fc', font: '#3730a3' },
+        related:      { bg: '#ecfdf5', border: '#6ee7b7', font: '#065f46' },
+        diagram:      { bg: '#faf5ff', border: '#d8b4fe', font: '#7e22ce' },
+        table:        { bg: '#eff6ff', border: '#bfdbfe', font: '#1d4ed8' },
+      };
+
+      // Helper: Generate React Flow style nodes via SVG
+      function createReactFlowStyleNode(data) {
+        const title = data.label || '';
+        let snippet = data.summary || data.description || 'Core concept in the curriculum.';
+        // Clean markdown and truncate
+        snippet = snippet.replace(/\*\*/g, '').replace(/\n/g, ' ');
+        if (snippet.length > 95) snippet = snippet.substring(0, 92) + '...';
+        
+        const badges = {
+          concept:      { color: '#6366f1', text: 'CONCEPT' },
+          prerequisite: { color: '#d97706', text: 'PREREQUISITE' },
+          dependent:    { color: '#4338ca', text: 'BUILDS ON' },
+          related:      { color: '#059669', text: 'RELATED' },
+          diagram:      { color: '#9333ea', text: 'DIAGRAM' },
+          table:        { color: '#2563eb', text: 'TABLE' }
+        };
+        const b = badges[data.nodeType] || badges.concept;
+        const isCenter = data.isCenter;
+        
+        const borderColor = isCenter ? '#4f46e5' : '#e2e8f0';
+        const borderWidth = isCenter ? '2px' : '1px';
+        const shadow = isCenter ? 'box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);' : 'box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);';
+
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="300" height="130">
+            <foreignObject x="0" y="0" width="100%" height="100%">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="background: white; border: ${borderWidth} solid ${borderColor}; border-radius: 8px; padding: 16px; font-family: sans-serif; box-sizing: border-box; width: 100%; height: 100%; ${shadow}">
+                <div style="font-size: 10px; color: ${b.color}; text-transform: uppercase; font-weight: bold; margin-bottom: 8px; display: flex; align-items: center;">
+                  <span style="display: inline-block; width: 8px; height: 8px; border: 2px solid ${b.color}; border-radius: 50%; margin-right: 6px;"></span>
+                  ${b.text}
+                </div>
+                <div style="font-size: 14px; font-weight: bold; color: #1e293b; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  ${title}
+                </div>
+                <div style="font-size: 12px; color: #64748b; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: normal;">
+                  ${snippet}
+                </div>
+              </div>
+            </foreignObject>
+          </svg>
+        `;
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      }
+
+      const visNodes = data.nodes.map((n, idx) => {
+        const d = n.data;
+        return {
+          id: n.id,
+          shape: 'image',
+          image: createReactFlowStyleNode(d),
+          // We remove 'size' and enforce useImageSize to fix vertical layout overlap.
+          widthConstraint: { minimum: 300, maximum: 300 },
+          heightConstraint: { minimum: 130 },
+          _rawData: { ...d, id: n.id }
+        };
+      });
+
+      // Edges — React Flow style horizontal step/cubic curves
+      const visEdges = data.edges.map(e => ({
+        id: e.id,
+        from: e.source,
+        to: e.target,
+        arrows: { to: { enabled: true, scaleFactor: 0.8, type: 'arrow' } },
+        color: { color: e.color || '#cbd5e1', highlight: '#6366f1', opacity: 1.0 },
+        smooth: { type: 'cubicBezier', forceDirection: 'horizontal', roundness: 0.6 },
+        dashes: e.dashes || false,
+        width: e.width || 2,
+        selectionWidth: 3,
+        label: e.label || '',
+        font: { size: 10, color: '#94a3b8', align: 'middle', strokeWidth: 0, vadjust: -6, background: 'rgba(255,255,255,0.8)' },
+      }));
+
+      window.nodesDataset = new vis.DataSet(visNodes);
+      window.edgesDataset = new vis.DataSet(visEdges);
+      const graphData = { nodes: window.nodesDataset, edges: window.edgesDataset };
+
+      // Strictly ordered LR hierarchical layout (React Flow style)
+      const options = {
+        layout: {
+          hierarchical: {
+            direction: "LR",
+            sortMethod: "directed",
+            levelSeparation: 450, // Massive gap horizontally
+            nodeSpacing: 250,     // Massive gap vertically
+            treeSpacing: 250,
+            parentCentralization: true,
+          }
+        },
+        physics: {
+          enabled: true,
+          hierarchicalRepulsion: {
+            nodeDistance: 350,
+            springLength: 250,
+            springConstant: 0.05,
+            damping: 0.09
+          },
+          solver: "hierarchicalRepulsion"
+        },
+        interaction: {
+          hover: true,
+          tooltipDelay: 100,
+          zoomView: true,
+          dragView: true,
+          dragNodes: true,
+          selectConnectedEdges: true,
+          hoverConnectedEdges: true,
+        },
+        nodes: {
+          shapeProperties: { useBorderWithImage: false, useImageSize: true }
+        }
+      };
+
+      if (network) { network.destroy(); }
+      network = new vis.Network(container, graphData, options);
+
+      // Blinking arrows animation effect
+      let blinkState = false;
+      if (window.blinkInterval) clearInterval(window.blinkInterval);
+      window.blinkInterval = setInterval(() => {
+        if (!window.edgesDataset) return;
+        blinkState = !blinkState;
+        const updates = window.edgesDataset.get().map(e => ({
+          id: e.id,
+          color: { ...e.color, opacity: blinkState ? 1.0 : 0.3 }
+        }));
+        window.edgesDataset.update(updates);
+      }, 700);
+
+      // Hide loading overlay immediately since layout is instant
+      document.getElementById('graph-loading').classList.add('hidden');
+      
+      // Auto-fit and center node after a tiny delay
+      setTimeout(() => {
+        network.fit({ animation: { duration: 600, easingFunction: 'easeInOutCubic' } });
+        const cn = visNodes.find(n => n._rawData && n._rawData.isCenter);
+        if (cn) {
+          network.selectNodes([cn.id]);
+          openAiPanel(cn._rawData);
+        }
+      }, 100);
+
+      // Node Double Click → Expand graph around new topic dynamically!
+      network.on("doubleClick", function (params) {
+        if (params.nodes.length > 0) {
+          const nodeId = params.nodes[0];
+          const node = visNodes.find(n => n.id === nodeId);
+          if (node && node._rawData) {
+            // Only fetch for actual topics/concepts, not diagrams/tables
+            if (['concept', 'prerequisite', 'dependent', 'related'].includes(node._rawData.nodeType)) {
+              document.getElementById('graph-loading').classList.remove('hidden');
+              document.getElementById('graph-loading').querySelector('h3').textContent = 'Loading Semantic Network...';
+              fetchFocusedGraph(node._rawData.label);
+            }
+          }
+        }
+      });
+
+      // Node Click → Open AI Panel
+      network.on("click", function (params) {
+        if (params.nodes.length > 0) {
+          const nodeId = params.nodes[0];
+          const node = visNodes.find(n => n.id === nodeId);
+          if (node) openAiPanel(node._rawData);
+        } else {
+          closeAiPanel();
+        }
+      });
+
+    }
+
+
+    // 4. AI Insight Panel
+    function openAiPanel(data) {
+      currentSelectedNodeData = data;
+      const panel = document.getElementById('ai-panel');
+      const content = document.getElementById('ai-panel-content');
+      
+      // Determine Badge
+      const badgeMap = {
+        concept:      { cls: 'badge-concept',  icon: 'lightbulb', text: 'Concept' },
+        prerequisite: { cls: 'badge-concept',  icon: 'arrow-right-circle', text: 'Prerequisite' },
+        dependent:    { cls: 'badge-concept',  icon: 'chevrons-right', text: 'Builds On' },
+        related:      { cls: 'badge-concept',  icon: 'link-2', text: 'Related Concept' },
+        diagram:      { cls: 'badge-diagram',  icon: 'image', text: 'Diagram / Visual' },
+        table:        { cls: 'badge-table',    icon: 'table', text: 'Data Table' },
+      };
+      const badge = badgeMap[data.nodeType] || badgeMap.concept;
+      const badgeClass = badge.cls;
+      const badgeIcon = badge.icon;
+      const badgeText = badge.text;
+
+      // Calculate Prerequisites (Incoming Edges) and Related Concepts (Outgoing Edges)
+      let prereqHtml = "";
+      let relatedHtml = "";
+      
+      if (network) {
+         try {
+             const incomingIds = network.getConnectedNodes(data.id, 'from');
+             const outgoingIds = network.getConnectedNodes(data.id, 'to');
+             const allNodes = network.body.data.nodes.get();
+             
+             const getPills = (ids, icon, color) => {
+                 return ids.map(id => {
+                     const n = allNodes.find(node => node.id === id);
+                     if(!n) return "";
+                     return `<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.75rem; padding:4px 8px; border-radius:12px; background:#f1f5f9; color:${color}; border:1px solid #e2e8f0; margin: 4px 4px 0 0; cursor:pointer;" onclick="network.selectNodes(['${n.id}']); network.focus('${n.id}', {scale:1.2, animation:{duration:400}}); document.getElementById('ai-panel').classList.remove('open'); setTimeout(()=>network.emit('click', {nodes:['${n.id}']}), 50);"><i data-lucide="${icon}" style="width:12px;height:12px;"></i> ${n.label.substring(0, 25)}${n.label.length>25?'...':''}</span>`;
+                 }).join('');
+             };
+             
+             if (incomingIds.length > 0) {
+                 prereqHtml = `<div style="margin-top: 16px;"><h4 style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.05em;">Prerequisites</h4>${getPills(incomingIds, 'arrow-right-circle', 'var(--text-main)')}</div>`;
+             }
+             if (outgoingIds.length > 0) {
+                 relatedHtml = `<div style="margin-top: 16px;"><h4 style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.05em;">Related Concepts</h4>${getPills(outgoingIds, 'link', 'var(--accent-primary)')}</div>`;
+             }
+         } catch(e) {}
+      }
+
+      // Immediate visuals (PDF Visual Retrieval) - Show while loading AI insight
+      let immediateVisualHtml = "";
+      if (data.imagePath) {
+        immediateVisualHtml = `<img class="node-image" src="${API}/api/image?path=${encodeURIComponent(data.imagePath)}" alt="${data.label}" style="margin-bottom:16px;">`;
+      } else if (data.nodeType === 'table' && data.summary && data.summary.includes('<table')) {
+        immediateVisualHtml = `<div class="markdown-body" style="margin-top:12px; margin-bottom:16px;">${data.summary}</div>`;
+      }
+
+      content.innerHTML = `
+        <div class="badge ${badgeClass}">
+          <i data-lucide="${badgeIcon}" style="width:14px;height:14px;"></i> ${badgeText}
+        </div>
+        
+        <h2 class="node-title">${data.label}</h2>
+        
+        <div class="node-meta">
+          <span title="Source Page">
+            <i data-lucide="file-text" style="width:14px;height:14px;color:var(--text-muted)"></i>
+            Page ${data.page_number || 1}
+          </span>
+          ${data.isCenter ? '<span style="color:var(--accent-primary)"><i data-lucide="target" style="width:14px;height:14px;"></i> Focus Topic</span>' : ''}
+        </div>
+
+        ${immediateVisualHtml}
+
+        <div id="ai-insight-loading" style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 40px 0; color:var(--text-muted);">
+           <i data-lucide="loader-2" class="spin" style="width:24px;height:24px;margin-bottom:12px;color:var(--accent-primary);animation:spin 1s linear infinite"></i>
+           <span>Generating AI Insight...</span>
+        </div>
+        <div id="ai-insight-content"></div>
+      `;
+      
+      lucide.createIcons();
+
+      // Only add spin animation style if not exists
+      if (!document.getElementById('spin-style')) {
+        const style = document.createElement('style');
+        style.id = 'spin-style';
+        style.innerHTML = `@keyframes spin { 100% { transform: rotate(360deg); } }`;
+        document.head.appendChild(style);
+      }
+
+      // Dynamically fetch rich multimodal educational insights
+      fetch(`${API}/api/topic/insight/${doc_id}?topic=${encodeURIComponent(data.label)}&user_id=${user_id}`)
+        .then(res => res.json())
+        .then(insightData => {
+          const loadingEl = document.getElementById('ai-insight-loading');
+          if (loadingEl) loadingEl.style.display = 'none';
+          
+          // 1. Build Visual Assets Section (Diagrams)
+          let diagramsHtml = "";
+          if (insightData.diagrams && insightData.diagrams.length > 0) {
+            diagramsHtml = `
+              <div style="margin-top:20px;">
+                <h4 style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+                  <i data-lucide="image" style="width:14px;height:14px;"></i> Related Diagrams
+                </h4>
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                  ${insightData.diagrams.map(d => `
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+                      <img src="${API}${d.url}" style="width:100%; display:block; cursor:zoom-in;" onclick="window.open('${API}${d.url}')">
+                      <div style="padding:6px 10px; font-size:0.7rem; color:var(--text-muted); border-top:1px solid #e2e8f0; background:#fff;">
+                        ${d.caption} (Page ${d.page})
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }
+
+          // 2. Build Tables Section
+          let tablesHtml = "";
+          if (insightData.tables && insightData.tables.length > 0) {
+            tablesHtml = `
+              <div style="margin-top:20px;">
+                <h4 style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+                  <i data-lucide="table" style="width:14px;height:14px;"></i> Data Tables
+                </h4>
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                  ${insightData.tables.map(t => `
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; overflow-x:auto; padding:8px;">
+                      <div class="markdown-body" style="font-size:0.8rem;">${marked.parse(t.html)}</div>
+                      <div style="margin-top:8px; font-size:0.65rem; color:var(--text-muted);">Source: ${t.title}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }
+
+          // 3. Build Page References
+          let pagesHtml = "";
+          if (insightData.pages && insightData.pages.length > 0) {
+            pagesHtml = `
+              <div style="margin-top:24px; padding-top:16px; border-top:1px solid #f1f5f9;">
+                <h4 style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Source Material</h4>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  ${insightData.pages.map(p => `
+                    <span style="font-size:0.7rem; background:#f1f5f9; color:#475569; padding:2px 8px; border-radius:4px; border:1px solid #e2e8f0;">Page ${p}</span>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }
+
+          // 4. Assemble the Teacher Panel
+          document.getElementById('ai-insight-content').innerHTML = `
+            <div class="markdown-body" style="margin-top:16px;">
+              <p style="font-size:1.1rem; color:var(--text-main); font-weight:500; border-left:4px solid var(--accent-primary); padding-left:12px; font-style:italic;">
+                ${insightData.definition}
+              </p>
+              
+              <h4 style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-top:24px; margin-bottom:8px;">Explanation</h4>
+              <div style="font-size:0.95rem; line-height:1.6; color:#334155;">
+                ${marked.parse(insightData.explanation)}
+              </div>
+
+              ${insightData.examples ? `
+                <h4 style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-top:24px; margin-bottom:8px;">Examples</h4>
+                <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:12px; font-size:0.9rem; color:#0369a1;">
+                  ${marked.parse(insightData.examples)}
+                </div>
+              ` : ''}
+
+              ${insightData.prerequisites ? `
+                <h4 style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-top:24px; margin-bottom:8px;">Learning Path</h4>
+                <div style="font-size:0.85rem; color:#475569;">
+                  ${marked.parse(insightData.prerequisites)}
+                </div>
+              ` : ''}
+            </div>
+
+            ${diagramsHtml}
+            ${tablesHtml}
+            ${prereqHtml}
+            ${relatedHtml}
+            ${pagesHtml}
+          `;
+          lucide.createIcons();
+        })
+        .catch(err => {
+          console.error("Failed to fetch insight:", err);
+          const loadingEl = document.getElementById('ai-insight-loading');
+          if (loadingEl) loadingEl.innerHTML = `<div style="padding:20px; text-align:center; color:#ef4444; background:#fef2f2; border-radius:8px; border:1px solid #fecaca;">
+            <i data-lucide="alert-triangle" style="width:24px;height:24px;margin-bottom:8px;"></i><br>
+            Learning Insight Unavailable
+          </div>`;
+          lucide.createIcons();
+        });
+
+      lucide.createIcons();
+      panel.classList.add('open');
+    }
+
+    function closeAiPanel() {
+      document.getElementById('ai-panel').classList.remove('open');
+      if (network) network.unselectAll();
+      currentSelectedNodeData = null;
+    }
+
+    function openInDocument() {
+      if (!currentSelectedNodeData) return;
+      const page = currentSelectedNodeData.page_number || 1;
+      
+      if (window.opener) {
+        // Send message to parent window (index.html) to jump to page
+        window.opener.postMessage({ action: 'gotoPage', page: page }, '*');
+        // Bring parent window to front if possible (security policies may prevent this)
+        alert(`Jumped to PDF Page ${page} in the main document viewer!`);
+      } else {
+        // Fallback: redirect to main app with page query param
+        window.location.href = `index.html?doc_id=${doc_id}&page=${page}`;
+      }
+    }
+
+    function generateAiVideo() {
+      if (!currentSelectedNodeData) return;
+      const topic = currentSelectedNodeData.label;
+      alert(`Launching AI Video Studio for: "${topic}"\n\nThis will generate narration, animate the semantic graph, and highlight related visual assets.`);
+    }
+
+    // Graph Toolbar Functions
+    function zoomIn() { if(network) network.moveTo({ scale: network.getScale() * 1.2, animation: {duration: 200} }); }
+    function zoomOut() { if(network) network.moveTo({ scale: network.getScale() * 0.8, animation: {duration: 200} }); }
+    function fitGraph() { if(network) network.fit({ animation: {duration: 500, easingFunction: 'easeInOutCubic'} }); }
+    function toggleFullscreen() {
+      const container = document.getElementById('main-graph-area');
+      if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(err => console.log(err));
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    // Bootstrap
+    window.onload = loadHierarchy;
+  </script>
+</body>
+</html>

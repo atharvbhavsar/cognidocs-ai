@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>CogniDocs — AI Learning OS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+  <!-- Top Navigation -->
+  <header class="top-nav shadow-sm bg-white border-b border-slate-200">
+    <div class="nav-left">
+      <!-- Logo moved to sidebar -->
+    </div>
+    <div class="nav-center">
+      <!-- Search option removed as requested -->
+    </div>
+    <div class="nav-right">
+      <div class="dropdown-wrapper">
+        <button class="btn-icon" title="Notifications" id="btn-notifications"><i data-lucide="bell"></i><span class="notification-dot"></span></button>
+        <div id="dropdown-notifications" class="dropdown-panel hidden">
+          <div class="dropdown-header">Notifications</div>
+          <div class="dropdown-body">
+            <div class="notif-item unread">
+              <div class="notif-icon color-teal"><i data-lucide="check-circle"></i></div>
+              <div class="notif-content">
+                <div class="notif-text">Document <b>Employee_Handbook.pdf</b> processed successfully.</div>
+                <div class="notif-time">2 mins ago</div>
+              </div>
+            </div>
+            <div class="notif-item">
+              <div class="notif-icon color-blue"><i data-lucide="info"></i></div>
+              <div class="notif-content">
+                <div class="notif-text">New system update v2.4 is now live.</div>
+                <div class="notif-time">1 hour ago</div>
+              </div>
+            </div>
+          </div>
+          <div class="dropdown-footer">View all notifications</div>
+        </div>
+      </div>
+
+      <div class="dropdown-wrapper">
+        <button class="btn-icon" title="Toggle Document Viewer" id="btn-toggle-viewer" onclick="togglePdfSidebar()">
+          <i data-lucide="layout-sidebar-right"></i>
+        </button>
+      </div>
+
+      <div class="dropdown-wrapper">
+        <div class="avatar" id="btn-profile" style="cursor:pointer; display:flex; align-items:center; justify-content:center;"><i data-lucide="user"></i></div>
+        <div id="dropdown-profile" class="dropdown-panel hidden" style="width: 240px; right: 0; left: auto;">
+          <div class="dropdown-header" style="padding: 16px;">
+            <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="profile-drop-name">User</div>
+            <div style="font-size: 0.8rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="profile-drop-email">user@example.com</div>
+          </div>
+          <div class="dropdown-body no-padding">
+            <div class="menu-item"><i data-lucide="settings"></i> Account Settings</div>
+            <div class="menu-item"><i data-lucide="database"></i> Workspace Usage</div>
+            <div class="divider"></div>
+            <div class="menu-item text-danger" onclick="doLogout()"><i data-lucide="log-out"></i> Log Out</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <!-- ── Left Sidebar ── -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="nav-logo flex items-center gap-2 mb-6 px-4 py-2" style="margin-bottom: 24px;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0d9488" />
+                <stop offset="100%" stop-color="#0891b2" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="3" width="20" height="18" rx="4" fill="url(#logoGrad)" opacity="0.12" />
+            <rect x="2" y="3" width="20" height="18" rx="4" stroke="url(#logoGrad)" stroke-width="2" />
+            <path d="M7 8h10M7 12h7M7 16h4" stroke="url(#logoGrad)" stroke-width="2" stroke-linecap="round" />
+            <circle cx="17" cy="16" r="2" fill="url(#logoGrad)" />
+          </svg>
+          <span style="background: linear-gradient(90deg, #0d9488, #0891b2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px;">CogniDocs</span>
+        </div>
+
+        <button class="btn-new-chat" onclick="goToChat(); clearHistory();">
+          <i data-lucide="plus"></i> New Chat
+        </button>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav">
+          <a href="#" class="nav-item active" id="nav-chat" onclick="goToRecentChats(); return false;">
+            <i data-lucide="clock"></i> Recent Chats
+          </a>
+          <a href="#" class="nav-item" id="nav-compare" onclick="goToCompare(); return false;">
+            <i data-lucide="git-compare"></i> Compare
+          </a>
+          <a href="#" class="nav-item" id="nav-summarize" onclick="goToSummarize(); return false;">
+            <i data-lucide="file-text"></i> Summarize
+          </a>
+          <a href="#" class="nav-item" id="nav-video" onclick="goToVideo(); return false;">
+            <i data-lucide="video"></i> Video Studio
+          </a>
+          <a href="#" class="nav-item" id="nav-docs" onclick="goToDocs(); return false;">
+            <i data-lucide="library"></i> Resource Library
+          </a>
+        </nav>
+
+        <!-- Uploads Section -->
+        <div class="sidebar-section">
+          <div class="section-label">UPLOADS</div>
+          <div class="upload-zone" id="upload-zone">
+            <i data-lucide="cloud-upload" style="width:28px;height:28px;color:var(--text-light);margin-bottom:8px;"></i>
+            <div class="upload-text">Drop PDFs here</div>
+            <input type="file" id="file-input" multiple accept=".pdf,.png,.jpg,.jpeg,.tiff" hidden>
+          </div>
+          <div id="upload-progress" class="upload-progress hidden"></div>
+
+          <!-- Document List in Sidebar -->
+          <div id="doc-list" class="doc-list"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="enterprise-plan">
+          <div class="plan-title">Enterprise Plan</div>
+          <div class="plan-usage" id="plan-usage">0 docs · 0 chunks</div>
+          <button class="btn-upgrade">Upgrade Workspace</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Main Workspace ── -->
+    <main class="chat-workspace">
+
+      <!-- ════ CHAT VIEW ════ -->
+      <div id="view-chat" class="view active">
+        <div id="chat-messages" class="chat-messages">
+          <div class="welcome-state dashboard-hero" id="welcome-state">
+            <div class="hero-bg-effects">
+              <div class="blur-blob top-left"></div>
+              <div class="blur-blob bottom-right"></div>
+            </div>
+
+            <div class="hero-content">
+              <div class="ai-orb-container">
+                <div class="radial-glow"></div>
+                <div class="animated-ring ring-1"></div>
+                <div class="animated-ring ring-2"></div>
+                <div class="ai-orb">
+                  <i data-lucide="sparkles"></i>
+                </div>
+              </div>
+
+              <h1 class="hero-text">
+                <span class="reveal-word" style="--delay:0.1s" id="greeting-word">Good morning,</span>
+                <span class="reveal-word teal-gradient" style="--delay:0.2s" id="user-name-display">there</span>
+                <span class="reveal-word" style="--delay:0.3s">👋</span>
+              </h1>
+              <p class="hero-sub-text" style="--delay:0.4s">What would you like to explore today?</p>
+
+              <div class="feature-cards">
+                <div class="feature-card" onclick="goToSummarize()" style="--delay:0.5s">
+                  <div class="card-icon color-orange"><i data-lucide="zap"></i></div>
+                  <div class="card-title">Summarize</div>
+                  <div class="card-desc">Quick doc summaries</div>
+                </div>
+                <div class="feature-card" onclick="goToCompare()" style="--delay:0.6s">
+                  <div class="card-icon color-blue"><i data-lucide="scale"></i></div>
+                  <div class="card-title">Compare</div>
+                  <div class="card-desc">Diff two documents</div>
+                </div>
+                <div class="feature-card" onclick="goToVideo()" style="--delay:0.7s">
+                  <div class="card-icon color-indigo"><i data-lucide="play-square"></i></div>
+                  <div class="card-title">Video Studio</div>
+                  <div class="card-desc">Generate AI explainer</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="chat-input-container">
+          <!-- Active filter display -->
+          <div id="active-filter" class="active-filter hidden">
+            <span id="active-filter-label">Searching all documents</span>
+            <button onclick="clearFilter()" class="filter-clear-btn"><i data-lucide="x"></i></button>
+          </div>
+          <div class="chat-input-box" style="position: relative;">
+            <div id="mention-menu" class="mention-menu hidden"></div>
+            <textarea id="question-input"
+              placeholder="Ask about this research paper... (Type @ to select specific documents)" rows="1"
+              onkeydown="handleKey(event)"></textarea>
+            <div class="input-actions">
+              <button class="btn-icon-round" title="Attach file"><i data-lucide="paperclip"></i></button>
+              <button class="btn-send" onclick="sendQuestion()" id="send-btn"><i data-lucide="arrow-up"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ RECENT CHATS VIEW ════ -->
+      <div id="view-recent" class="view">
+        <div class="recent-chats-layout">
+          <!-- Left List Panel -->
+          <div class="recent-list-panel">
+            <div class="tool-header">
+              <h2><i data-lucide="clock"></i> Recent Chats</h2>
+              <p>Your recent conversations and research sessions</p>
+            </div>
+            
+            <div class="recent-filters">
+              <button class="filter-chip active" onclick="setRecentFilter('all')">All</button>
+              <button class="filter-chip" onclick="setRecentFilter('today')">Today</button>
+              <button class="filter-chip" onclick="setRecentFilter('yesterday')">Yesterday</button>
+              <button class="filter-chip" onclick="setRecentFilter('week')">This Week</button>
+              <button class="filter-chip" onclick="setRecentFilter('month')">This Month</button>
+              <div style="flex:1"></div>
+              <button class="btn-icon-round border-btn"><i data-lucide="list"></i></button>
+              <button class="btn-icon-round"><i data-lucide="grid"></i></button>
+            </div>
+
+            <div id="recent-list-container" class="recent-list-container">
+               <!-- Populated dynamically via JS -->
+            </div>
+            
+            <div class="recent-list-footer">
+              <i data-lucide="sparkles"></i> That's all for now<br>
+              <span>Your conversations will appear here</span>
+            </div>
+          </div>
+          
+          <!-- Right Preview Panel -->
+          <div class="recent-preview-panel">
+            <div id="recent-preview-empty" class="recent-preview-empty">
+               <i data-lucide="sparkles"></i>
+               <p>Select a conversation to view details</p>
+            </div>
+            <div id="recent-preview-content" class="recent-preview-content hidden">
+               <div class="preview-header">
+                 <div class="preview-title-bar">
+                   <i data-lucide="file-text"></i>
+                   <div>
+                     <div id="preview-doc-name" class="preview-doc-name"></div>
+                     <div id="preview-doc-time" class="preview-doc-time"></div>
+                   </div>
+                 </div>
+                 <button class="btn-icon-round" onclick="closeRecentPreview()"><i data-lucide="x"></i></button>
+               </div>
+               
+               <div class="preview-time-divider">
+                 <span id="preview-time-badge">Today</span>
+               </div>
+
+               <div id="preview-messages" class="preview-messages">
+                 <!-- Messages injected here -->
+               </div>
+               
+               <div class="preview-input-container">
+                 <div class="chat-input-box shadow-sm">
+                   <textarea id="preview-followup" placeholder="Ask a follow-up..." rows="1" onkeydown="handlePreviewKey(event)"></textarea>
+                   <div class="input-actions">
+                     <button class="btn-icon-round"><i data-lucide="paperclip"></i></button>
+                     <button class="btn-icon-round"><i data-lucide="settings-2"></i></button>
+                     <button class="btn-icon-round"><i data-lucide="at-sign"></i></button>
+                     <button class="btn-send" onclick="sendPreviewFollowup()"><i data-lucide="arrow-up"></i></button>
+                   </div>
+                 </div>
+                 <div class="preview-disclaimer">AI responses may not always be accurate.<br>Please verify important information.</div>
+               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ COMPARE VIEW ════ -->
+      <div id="view-compare" class="view view-compare-premium">
+        <div class="tool-header premium-header">
+          <div class="header-icon-container">
+            <i data-lucide="git-compare"></i>
+          </div>
+          <div>
+            <h2>Compare Documents</h2>
+            <p>Select 2 or more documents and ask a comparison question</p>
+          </div>
+        </div>
+        <div class="tool-body premium-body">
+          <div class="tool-section stagger-1">
+            <div class="section-label premium-label">
+              <span class="step-badge">1</span> Select Documents (min 2)
+            </div>
+            <div class="uploaded-docs-container">
+              <div class="uploaded-docs-header">
+                <h3>Your Uploaded Documents</h3>
+                <p>Choose 2 or more documents from your uploaded files to compare.</p>
+              </div>
+              <div id="compare-doc-list" class="multi-doc-selector premium-doc-selector"></div>
+            </div>
+          </div>
+          <div class="tool-section stagger-2">
+            <div class="section-label premium-label">
+              <span class="step-badge">2</span> Comparison Question
+            </div>
+            <div class="question-container">
+              <textarea id="compare-question" class="tool-textarea premium-textarea"
+                placeholder="e.g. What are the differences in methodology?"></textarea>
+              <div class="textarea-footer">
+                <span>0/1000</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn-primary premium-btn stagger-3" onclick="runCompare()" id="btn-compare">
+            <div class="btn-content">
+              <i data-lucide="git-compare"></i>
+              <span class="btn-text">Compare Documents</span>
+            </div>
+            <i data-lucide="arrow-right" class="btn-arrow"></i>
+          </button>
+          <div class="secure-badge stagger-4">
+            <i data-lucide="lock"></i> Your documents are secure and private
+          </div>
+          
+          <!-- AI Processing Overlay (shown during comparison) -->
+          <div id="cmp-processing" class="sum-processing hidden">
+            <!-- AI Orb -->
+            <div class="sum-orb-container">
+              <div class="sum-orb-ring ring-outer"></div>
+              <div class="sum-orb-ring ring-middle"></div>
+              <div class="sum-orb-core">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Stage Progress -->
+            <div class="sum-stages" id="cmp-stages">
+              <div class="sum-stage cmp-stage" data-stage="0">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></div>
+                <span>Retrieving document contexts</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+              <div class="sum-stage cmp-stage" data-stage="1">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+                <span>Aligning key similarities</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+              <div class="sum-stage cmp-stage" data-stage="2">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+                <span>Analyzing contrast & differences</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+              <div class="sum-stage cmp-stage" data-stage="3">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+                <span>Synthesizing final comparison</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="compare-result" class="tool-result hidden premium-result"></div>
+        </div>
+      </div>
+
+      <!-- ════ SUMMARIZE VIEW ════ -->
+      <div id="view-summarize" class="view">
+        <!-- Summarize Hero Header -->
+        <div class="summarize-hero">
+          <div class="summarize-hero-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="10" fill="url(#iconGrad)"/>
+              <path d="M8 10h16M8 14h12M8 18h14M8 22h10" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="iconGrad" x1="0" y1="0" x2="32" y2="32">
+                  <stop offset="0%" stop-color="#0d9488"/>
+                  <stop offset="100%" stop-color="#0891b2"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="summarize-hero-text">
+            <h2 class="summarize-title">Summarize Document</h2>
+            <p class="summarize-subtitle">Select a document to generate a comprehensive AI summary</p>
+          </div>
+          <div class="summarize-hero-art">
+            <div class="art-lines">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="summarize-body">
+          <!-- Step 1: Select Document -->
+          <div class="sum-section stagger-1">
+            <div class="sum-section-label">
+              <span class="step-dot active"></span>
+              SELECT DOCUMENT
+            </div>
+            <div id="summarize-doc-list" class="sum-doc-grid"></div>
+
+            <!-- Security Badge -->
+            <div class="security-note">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Your documents are secure and private. We never use your data for training.</span>
+            </div>
+          </div>
+
+          <!-- Generate Button -->
+          <div class="sum-section stagger-2">
+            <button class="sum-btn-generate" id="btn-summarize" onclick="runSummarize()">
+              <div class="sum-btn-content">
+                <svg class="sum-btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/>
+                  <path d="M19 14l.75 2.25L22 17l-2.25.75L19 20l-.75-2.25L16 17l2.25-.75z"/>
+                </svg>
+                <span class="sum-btn-text">Generate Summary</span>
+                <svg class="sum-btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </div>
+            </button>
+          </div>
+
+          <!-- AI Processing Overlay (shown during generation) -->
+          <div id="sum-processing" class="sum-processing hidden">
+            <!-- AI Orb -->
+            <div class="sum-orb-container">
+              <div class="sum-orb-ring ring-outer"></div>
+              <div class="sum-orb-ring ring-middle"></div>
+              <div class="sum-orb-core">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Stage Progress -->
+            <div class="sum-stages" id="sum-stages">
+              <div class="sum-stage" data-stage="0">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></div>
+                <span>Reading document</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+              <div class="sum-stage" data-stage="1">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+                <span>Extracting concepts</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+              <div class="sum-stage" data-stage="2">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+                <span>Understanding context</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+              <div class="sum-stage" data-stage="3">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+                <span>Generating summary</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+              <div class="sum-stage" data-stage="4">
+                <div class="stage-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <span>Finalizing insights</span>
+                <div class="stage-bar"><div class="stage-fill"></div></div>
+              </div>
+            </div>
+
+            <!-- SVG Loader -->
+            <div class="sum-svg-loader">
+              <svg width="48" height="48" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#e2e8f0" stroke-width="3"/>
+                <circle class="loader-arc" cx="24" cy="24" r="20" fill="none" stroke="url(#loaderGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 85"/>
+                <defs>
+                  <linearGradient id="loaderGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0d9488"/>
+                    <stop offset="100%" stop-color="#06b6d4"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Result Panel -->
+          <div id="summarize-result" class="sum-result hidden"></div>
+        </div>
+      </div>
+
+      <!-- ════ ALL DOCUMENTS VIEW ════ -->
+      <div id="view-docs" class="view">
+        <div class="tool-header">
+          <h2><i data-lucide="folder-open"></i> All Documents</h2>
+          <p>Manage and view all uploaded documents</p>
+        </div>
+        <div class="docs-grid-toolbar">
+          <input type="text" id="docs-search" placeholder="Search documents..." class="docs-search-input"
+            oninput="filterDocsGrid()">
+          <label class="btn-upload-label">
+            <i data-lucide="upload"></i> Upload New
+            <input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.tiff" hidden onchange="uploadFiles(this.files)">
+          </label>
+        </div>
+        <div id="docs-grid" class="docs-grid"></div>
+      </div>
+
+      <!-- ════ VIDEO STUDIO VIEW ════ -->
+      <div id="view-video" class="view">
+        <div class="tool-header">
+          <h2><i data-lucide="video"></i> AI Video Studio</h2>
+          <p>Convert your complex documents into engaging educational videos</p>
+        </div>
+
+        <!-- ── Floating bg particles (subtle enterprise effect) ── -->
+        <div class="vid-particles" aria-hidden="true">
+          <div class="vid-particle"></div><div class="vid-particle"></div>
+          <div class="vid-particle"></div><div class="vid-particle"></div>
+          <div class="vid-particle"></div>
+        </div>
+
+        <div class="tool-body">
+          <!-- Step 1 – Select Document -->
+          <div class="tool-section vid-section stagger-1">
+            <div class="section-label">
+              <span class="step-badge">1</span> SELECT DOCUMENT
+            </div>
+            <div id="video-doc-list" class="multi-doc-selector single-select"></div>
+          </div>
+
+          <!-- Step 2 – Video Topic -->
+          <div class="tool-section vid-section stagger-2" style="position:relative;">
+            <div class="section-label">
+              <span class="step-badge">2</span> VIDEO TOPIC
+            </div>
+            <div id="video-mention-menu" class="mention-menu hidden"></div>
+            <input type="text" id="video-topic" class="tool-input"
+              placeholder="Type @ to mention a document, then enter topic (e.g. Explain neural networks)"
+              style="width:100%;padding:10px;border:1px solid var(--border-color);border-radius:var(--radius-md);margin-top:8px;">
+          </div>
+
+          <!-- Generate button -->
+          <button class="btn-primary premium-btn vid-generate-btn stagger-3" onclick="generateVideo()" id="btn-generate-video">
+            <div class="btn-content">
+              <i data-lucide="film"></i>
+              <span class="btn-text">Generate Educational Video</span>
+            </div>
+            <i data-lucide="arrow-right" class="btn-arrow"></i>
+          </button>
+          <div class="secure-badge stagger-4">
+            <i data-lucide="lock"></i> Your documents are secure and private
+          </div>
+
+          <!-- ══ AI PROCESSING OVERLAY ══ -->
+          <div id="vid-processing" class="vid-processing hidden">
+
+            <!-- AI Orb -->
+            <div class="vid-orb-container">
+              <div class="vid-orb-ring ring-outer"></div>
+              <div class="vid-orb-ring ring-middle"></div>
+              <div class="vid-orb-core">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+              </div>
+              <!-- energy particles -->
+              <div class="vid-orb-particle p1"></div>
+              <div class="vid-orb-particle p2"></div>
+              <div class="vid-orb-particle p3"></div>
+              <div class="vid-orb-particle p4"></div>
+            </div>
+
+            <!-- Dynamic status text -->
+            <div class="vid-status-text" id="vid-status-text">Initializing AI engine...</div>
+            <div class="vid-status-sub" id="vid-status-sub">Preparing cinematic generation pipeline</div>
+
+            <!-- Cinematic Progress bar -->
+            <div class="vid-progress-track">
+              <div class="vid-progress-fill" id="vid-progress-fill"></div>
+              <div class="vid-progress-glow" id="vid-progress-glow"></div>
+            </div>
+            <div class="vid-progress-pct" id="vid-progress-pct">0%</div>
+
+          </div>
+
+          <!-- ══ VIDEO RESULT PANEL ══ -->
+          <div id="video-player-container" class="hidden vid-result-panel">
+
+            <!-- Result header reveal -->
+            <div class="vid-result-header">
+              <div class="vid-result-orb"></div>
+              <div class="vid-result-meta-block">
+                <div class="vid-result-title" id="video-title-label">AI Educational Video</div>
+                <div class="vid-result-sub">Generated from your document · CogniDocs AI</div>
+              </div>
+              <button class="btn-outline-sm" onclick="generateVideo()" style="margin-left:auto;">
+                <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Regenerate
+              </button>
+            </div>
+
+            <!-- Scene player — all IDs required by SceneEngine -->
+            <div id="scene-player" style="position:relative; background:#0a1628; border-radius:0 0 12px 12px; overflow:hidden; display:flex; flex-direction:column; min-height:480px;">
+              <!-- scene renders here via JS -->
+              <div id="scene-stage" style="width:100%; flex:1; position:relative;"></div>
+              
+              <!-- Subtitle overlay -->
+              <div id="subtitle-overlay" class="hidden" style="position:absolute;bottom:64px;left:50%;transform:translateX(-50%);max-width:80%;background:rgba(0,0,0,0.65);color:#fff;padding:6px 14px;border-radius:8px;font-size:0.9rem;text-align:center;pointer-events:none;z-index:100;">
+                <span id="subtitle-text"></span>
+              </div>
+              
+              <!-- Custom player controls bar -->
+              <div style="background:#0f1e35;padding:8px 16px;display:flex;flex-direction:column;gap:6px;">
+                <!-- Scrubber -->
+                <div class="video-scrubber-container" id="video-scrubber-container" style="height:4px;background:rgba(255,255,255,0.2);position:relative;cursor:pointer;border-radius:2px;">
+                  <div class="video-scrubber-fill" id="video-scrubber-fill" style="height:100%;background:var(--teal-main);width:0%;border-radius:2px;pointer-events:none;"></div>
+                  <div class="video-scrubber-thumb" id="video-scrubber-thumb" style="position:absolute;top:50%;left:0%;width:12px;height:12px;background:#fff;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 4px rgba(0,0,0,0.5);"></div>
+                </div>
+                <!-- Controls row -->
+                <div style="display:flex;align-items:center;gap:12px;margin-top:4px;">
+                  <button class="vp-btn" id="btn-vp-play" onclick="vpTogglePlay()" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:white;padding:4px;"><i data-lucide="play" style="fill:white;"></i></button>
+                  <button class="vp-btn" onclick="vpRestart()" style="background:none;border:none;cursor:pointer;color:white;padding:4px;"><i data-lucide="rotate-ccw"></i></button>
+                  <button class="vp-btn" id="btn-vp-volume" onclick="vpToggleMute()" style="background:none;border:none;cursor:pointer;color:white;padding:4px;"><i data-lucide="volume-2"></i></button>
+                  
+                  <span id="vp-scene-title" style="font-size:0.8rem;color:#94a3b8;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;"></span>
+                  <span id="vp-time-display" style="font-size:0.78rem;color:#64748b;font-family:monospace;">00:00 / 00:00</span>
+                  
+                  <button class="vp-btn btn-outline-sm" id="btn-vp-cc" onclick="vpToggleCC()" style="font-size:0.72rem;padding:4px 8px;color:#94a3b8;background:transparent;border:1px solid #334155;cursor:pointer;">CC</button>
+                  
+                  <div class="vp-dropdown" style="position:relative;display:inline-block;" onmouseenter="this.querySelector('.vp-dropdown-content').style.display='block'" onmouseleave="this.querySelector('.vp-dropdown-content').style.display='none'">
+                    <button class="vp-btn btn-outline-sm" id="btn-vp-speed" style="font-size:0.72rem;padding:4px 8px;color:#94a3b8;background:transparent;border:1px solid #334155;cursor:pointer;">1x</button>
+                    <div class="vp-dropdown-content" style="display:none;position:absolute;bottom:100%;right:0;background:#1e293b;border:1px solid #334155;border-radius:4px;padding:4px;z-index:10;min-width:60px;">
+                      <div onclick="vpSetSpeed(0.5); this.parentElement.style.display='none'" style="padding:6px 8px;cursor:pointer;color:#e2e8f0;font-size:0.8rem;text-align:center;">0.5x</div>
+                      <div onclick="vpSetSpeed(1); this.parentElement.style.display='none'" style="padding:6px 8px;cursor:pointer;color:#e2e8f0;font-size:0.8rem;text-align:center;border-top:1px solid #334155;border-bottom:1px solid #334155;">1x</div>
+                      <div onclick="vpSetSpeed(1.5); this.parentElement.style.display='none'" style="padding:6px 8px;cursor:pointer;color:#e2e8f0;font-size:0.8rem;text-align:center;border-bottom:1px solid #334155;">1.5x</div>
+                      <div onclick="vpSetSpeed(2); this.parentElement.style.display='none'" style="padding:6px 8px;cursor:pointer;color:#e2e8f0;font-size:0.8rem;text-align:center;">2x</div>
+                    </div>
+                  </div>
+                  
+                  <button class="vp-btn" onclick="recordAndDownload()" title="Download" style="background:none;border:none;cursor:pointer;color:white;padding:4px;"><i data-lucide="download"></i></button>
+                  <button class="vp-btn" onclick="vpToggleFullscreen()" style="background:none;border:none;cursor:pointer;color:white;padding:4px;"><i data-lucide="maximize"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hidden canvas for rendering -->
+            <canvas id="video-canvas" width="1280" height="720" style="display:none;"></canvas>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ── Right PDF Viewer Pane ── -->
+    <aside id="pdf-sidebar" class="pdf-viewer-pane hidden">
+      <div class="sidebar-resizer" id="pdf-resizer"></div>
+      <div class="pdf-header">
+        <span id="pdf-modal-title" class="pdf-filename">Document Viewer</span>
+        <div class="pdf-actions">
+          <button class="btn-icon-small" id="pdf-zoom-out" onclick="changePdfZoom(-0.25)"><i
+              data-lucide="zoom-out"></i></button>
+          <span class="zoom-level" id="zoom-label">100%</span>
+          <button class="btn-icon-small" id="pdf-zoom-in" onclick="changePdfZoom(0.25)"><i
+              data-lucide="zoom-in"></i></button>
+          <div class="divider"></div>
+          <button class="btn-icon-small" onclick="closePdfModal()"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+      <div class="pdf-body-layout">
+        <div class="pdf-thumbnails" id="pdf-thumbnails">
+          <div class="thumb-resizer" id="thumb-resizer"></div>
+        </div>
+        <div class="pdf-render-area" id="pdf-render-area">
+          <div id="pdf-page-container" class="pdf-page-container"></div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- History Modal -->
+
+  <div id="history-modal" class="modal-overlay hidden" onclick="if(event.target === this) closeHistoryModal()">
+    <div class="modal-content glass-panel"
+      style="width: 450px; height: 100vh; margin: 0 0 0 auto; border-radius: 20px 0 0 20px; display: flex; flex-direction: column;">
+      <div class="modal-header" style="padding: 24px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 style="font-size: 1.25rem; font-weight: 600; display:flex; align-items:center; gap:8px;">
+            <i data-lucide="history"></i> Recent Chats
+          </h2>
+          <button class="btn-icon-small" onclick="closeHistoryModal()"><i data-lucide="x"></i></button>
+        </div>
+        <div class="search-bar" style="margin-top: 16px; background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.1);">
+          <i data-lucide="search"></i>
+          <input type="text" id="history-search" placeholder="Search conversations..." onkeyup="filterHistory()">
+        </div>
+      </div>
+      <div id="history-list" class="modal-body" style="flex:1; overflow-y:auto; padding: 16px;">
+        <!-- History items injected here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ AUTH GATE MODAL ════ -->
+  <div class="auth-modal-overlay" id="auth-gate-overlay">
+    <div class="auth-modal" style="background:#fff; border-color:#e2e8f0; box-shadow:0 30px 80px rgba(0,0,0,0.15);">
+      <button class="auth-modal-close" onclick="closeAuthGate()" title="Close" style="background:#f8fafc; color:#64748b; border-color:#e2e8f0;">&times;</button>
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="width:52px;height:52px;border-radius:14px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+          <i data-lucide="lock" style="width:24px;height:24px;color:var(--teal-main);"></i>
+        </div>
+        <h2 style="font-size:1.5rem;font-weight:800;color:var(--text-dark);margin-bottom:8px;">Sign in to CogniDocs</h2>
+        <p style="font-size:0.9rem;color:var(--text-gray);">Create a free account to start chatting with your documents</p>
+      </div>
+
+      <a href="/login?mode=signup" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;background:linear-gradient(135deg,var(--teal-main),var(--blue-main));color:#fff;border-radius:12px;font-size:1rem;font-weight:700;text-decoration:none;margin-bottom:12px;transition:all 0.25s;box-shadow:0 4px 14px var(--teal-glow);">
+        <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
+        Create Free Account
+      </a>
+      <a href="/login" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;background:#f8fafc;border:1.5px solid #e2e8f0;color:var(--text-dark);border-radius:12px;font-size:0.95rem;font-weight:600;text-decoration:none;transition:all 0.2s;">
+        Sign In
+      </a>
+      <p style="text-align:center;font-size:0.8rem;color:var(--text-gray);margin-top:20px;">By continuing, you agree to our <a href="#" style="color:var(--teal-main);text-decoration:none;">Terms</a> and <a href="#" style="color:var(--teal-main);text-decoration:none;">Privacy Policy</a></p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+  <script>
+    lucide.createIcons();
+
+    // ── Auth Gate Logic ──
+    function isLoggedIn() {
+      try { return !!sessionStorage.getItem('cogni_user'); } catch(e) { return false; }
+    }
+
+    function showAuthGate() {
+      const overlay = document.getElementById('auth-gate-overlay');
+      overlay.classList.add('visible');
+      lucide.createIcons();
+    }
+
+    function closeAuthGate() {
+      document.getElementById('auth-gate-overlay').classList.remove('visible');
+    }
+
+    // Close on overlay click
+    document.getElementById('auth-gate-overlay').addEventListener('click', function(e) {
+      if(e.target === this) closeAuthGate();
+    });
+
+    // Intercept chat input submit if not logged in
+    const chatForm = document.getElementById('question-input');
+    if(chatForm) {
+      chatForm.addEventListener('keydown', function(e) {
+        if(e.key === 'Enter' && !e.shiftKey && !isLoggedIn()) {
+          e.preventDefault();
+          e.stopPropagation();
+          showAuthGate();
+        }
+      }, true);
+      chatForm.addEventListener('focus', function() {
+        if(!isLoggedIn()) {
+          this.blur();
+          showAuthGate();
+        }
+      });
+    }
+
+    // Intercept any send button
+    const sendBtn = document.getElementById('send-btn');
+    if(sendBtn) {
+      sendBtn.addEventListener('click', function(e) {
+        if(!isLoggedIn()) {
+          e.preventDefault();
+          e.stopPropagation();
+          showAuthGate();
+        }
+      }, true);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!isLoggedIn()) {
+        showAuthGate();
+      }
+    });
+  </script>
+</body>
+</html>

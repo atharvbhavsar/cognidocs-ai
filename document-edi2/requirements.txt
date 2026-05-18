@@ -1,0 +1,43 @@
+# Core Framework
+fastapi==0.111.0
+uvicorn==0.29.0
+python-multipart==0.0.9
+python-dotenv==1.0.1
+pydantic==2.7.1
+
+# PDF & OCR (100% FREE, local)
+pymupdf==1.24.3
+pdfplumber==0.11.0
+pytesseract==0.3.10
+Pillow==10.3.0
+pdf2image==1.17.0
+
+# Embeddings (FREE, runs locally on CPU)
+sentence-transformers==2.7.0
+
+# Vector Database (FREE, local)
+chromadb==0.5.0
+
+# LLM - Google Gemini (FREE tier - 15 requests/min, no credit card needed)
+google-generativeai==0.7.2
+
+# Text Splitting
+langchain-text-splitters==0.2.0
+numpy==1.26.4
+
+# Utilities
+requests==2.31.0
+
+# LLM + Rerank
+cohere==5.11.4
+
+# Async worker architecture
+celery==5.4.0
+redis==5.0.8
+
+# Optional enterprise multimodal stack
+paddleocr==2.8.1
+paddlepaddle==2.6.1
+layoutparser[paddledetection]==0.3.4
+camelot-py==0.11.0
+openai==1.25.0

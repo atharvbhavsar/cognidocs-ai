@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CogniDocs — Enterprise AI Document Intelligence</title>
+  <meta name="description" content="The enterprise AI platform that reads, understands, and extracts insights from your documents instantly.">
+  <link rel="stylesheet" href="/static/landing.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar" id="navbar">
+  <div class="nav-brand">
+    <div class="logo-gem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg>
+    </div>
+    CogniDocs
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#workflow">How it works</a>
+    <a href="#pricing">Pricing</a>
+  </div>
+  <div class="nav-actions">
+    <a href="/login" class="btn-nav-ghost">Sign In</a>
+    <a href="/login?mode=signup" class="btn-nav-cta">Get Started Free →</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <canvas id="hero-canvas" class="hero-video-bg"></canvas>
+  <div class="hero-video-overlay"></div>
+
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      Multimodal AI · OCR · Video Generation · Semantic Search
+    </div>
+    <h1 class="hero-title">The AI Brain for<br>Your <span class="gradient-text">Documents</span></h1>
+    <p class="hero-sub">Upload, chat, summarize, compare, and generate AI videos from your enterprise documents. Turn static files into living intelligence.</p>
+    <div class="hero-actions">
+      <a href="/login?mode=signup" class="btn-primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Start for Free
+      </a>
+      <a href="#features" class="btn-ghost">See how it works →</a>
+    </div>
+  </div>
+</section>
+
+<section class="stats-bar reveal">
+  <div class="stats-container">
+    <div class="stat-card">
+      <div class="stat-num">99.9%</div>
+      <div class="stat-text">Extraction Accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">&lt;3s</div>
+      <div class="stat-text">Average AI Response</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">50+</div>
+      <div class="stat-text">File Formats Supported</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">10k+</div>
+      <div class="stat-text">Analysis Chunks/Sec</div>
+    </div>
+  </div>
+</section>
+
+
+<section id="features" class="section reveal">
+  <div class="section-label">Features</div>
+  <h2 class="section-title">Everything your team needs</h2>
+  <p class="section-sub">From raw PDFs to deep AI insights — all in one powerful workspace.</p>
+  <div class="features-grid">
+    <div class="feat-card featured">
+      <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+      <h3>Semantic Search & AI Chat</h3>
+      <p>Ask natural language questions across thousands of pages. Get precise answers with full source citations — always know where the answer comes from.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+      <h3>Instant Summaries</h3>
+      <p>Turn 50-page reports into crisp executive briefs in seconds. Configurable depth and format.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+      <h3>AI Video Studio</h3>
+      <p>Transform any document into a narrated AI explainer video. Perfect for training and onboarding.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg></div>
+      <h3>Multi-Doc Compare</h3>
+      <p>Diff two or more documents side-by-side. Surface conflicts and changes across contracts instantly.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <h3>Multimodal OCR</h3>
+      <p>Scanned PDFs, handwritten notes, charts, diagrams — our AI reads it all with high accuracy.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <h3>Enterprise Security</h3>
+      <p>Local vector storage with ChromaDB. Your documents stay in your infrastructure. SOC 2 ready.</p>
+    </div>
+  </div>
+</section>
+
+<section id="workflow" class="section reveal" style="background:var(--bg-soft);max-width:100%;padding:100px 0;">
+  <div style="max-width:1100px;margin:0 auto;padding:0 24px;">
+    <div class="steps-grid">
+      <div>
+        <div class="section-label">Workflow</div>
+        <h2 class="section-title">Up and running in minutes</h2>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div><h4>Upload your documents</h4><p>Drag and drop PDFs, images, scanned files. Our OCR pipeline extracts every word instantly.</p></div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div><h4>AI Processing</h4><p>CogniDocs chunks, embeds, and indexes content into your private semantic vector database.</p></div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div><h4>Chat, Summarize, Generate</h4><p>Ask questions, get summaries, compare documents, or generate AI explainer videos immediately.</p></div>
+        </div>
+      </div>
+      <div class="steps-visual">
+        <div class="flow-node"><span class="nd"></span>PDF Upload</div>
+        <div class="flow-node"><span class="nd"></span>AI Indexed</div>
+        <div class="flow-node"><span class="nd"></span>Insight Ready</div>
+        <div class="flow-center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="cta-section reveal" style="margin-top:80px;">
+  <div class="cta-box">
+    <h2>Ready to unlock your documents?</h2>
+    <p>Join forward-thinking enterprise teams using CogniDocs to work smarter.</p>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+      <a href="/login?mode=signup" class="btn-white">Start for Free — No Credit Card</a>
+      <a href="#" class="btn-outline-white">Talk to Sales</a>
+    </div>
+  </div>
+</div>
+
+<section class="footer-cta reveal">
+  <div class="cta-content">
+    <h2 class="cta-title">Ready to unlock your document intelligence?</h2>
+    <p class="cta-sub">Join 10,000+ teams using CogniDocs to work faster and smarter.</p>
+    <div class="cta-btns">
+      <a href="/login?mode=signup" class="btn-primary">Start for Free →</a>
+      <a href="#" class="btn-ghost">Book a Demo</a>
+    </div>
+  </div>
+</section>
+
+<footer class="enterprise-footer">
+  <div class="footer-grid">
+    <div class="footer-brand-col">
+      <div class="footer-brand">
+        <div class="logo-gem">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg>
+        </div>
+        <span>CogniDocs</span>
+      </div>
+      <p class="footer-desc">The next-generation document intelligence platform for enterprise teams.</p>
+      <div class="social-links">
+        <a href="#" title="X"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg></a>
+        <a href="#" title="LinkedIn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>
+        <a href="#" title="GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Platform</h4>
+      <a href="#">Semantic Search</a>
+      <a href="#">AI Summaries</a>
+      <a href="#">Video Studio</a>
+      <a href="#">Security</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="#">About Us</a>
+      <a href="#">Blog</a>
+      <a href="#">Careers</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Security</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">&copy; 2026 CogniDocs Inc. Crafted with care for intelligence.</div>
+    <div class="footer-status">
+      <span class="status-dot"></span> All systems operational
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+  });
+  const obs = new IntersectionObserver(entries => entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); }), {threshold:0.1});
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+  // ── Three.js Neural Network ──
+  const canvas = document.getElementById('hero-canvas');
+  if (canvas && window.THREE) {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf8fafc); 
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 1000);
+    camera.position.z = 300;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const particlesCount = 100;
+    const positions = new Float32Array(particlesCount * 3);
+    const velocities = [];
+    
+    for (let i = 0; i < particlesCount; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 800;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 800;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
+      velocities.push(new THREE.Vector3((Math.random()-0.5)*0.5, (Math.random()-0.5)*0.5, (Math.random()-0.5)*0.5));
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+    const material = new THREE.PointsMaterial({
+      color: 0x0d9488,
+      size: 4,
+      transparent: true,
+      opacity: 0.8,
+      sizeAttenuation: true
+    });
+
+    const points = new THREE.Points(geometry, material);
+    scene.add(points);
+
+    // Dynamic lines
+    const lineGeometry = new THREE.BufferGeometry();
+    const linePositions = new Float32Array(particlesCount * particlesCount * 3);
+    lineGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+    const lineMaterial = new THREE.LineBasicMaterial({ color: 0x0d9488, transparent: true, opacity: 0.15 });
+    const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+    scene.add(lines);
+
+    let mouseX = 0, mouseY = 0;
+    document.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX - window.innerWidth / 2) * 0.02;
+      mouseY = (e.clientY - window.innerHeight / 2) * 0.02;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      const posAttr = points.geometry.attributes.position;
+      const linePosAttr = lines.geometry.attributes.position;
+      let lineIndex = 0;
+
+      for (let i = 0; i < particlesCount; i++) {
+        posAttr.array[i * 3] += velocities[i].x;
+        posAttr.array[i * 3 + 1] += velocities[i].y;
+        posAttr.array[i * 3 + 2] += velocities[i].z;
+
+        if (Math.abs(posAttr.array[i * 3]) > 400) velocities[i].x *= -1;
+        if (Math.abs(posAttr.array[i * 3 + 1]) > 400) velocities[i].y *= -1;
+        if (Math.abs(posAttr.array[i * 3 + 2]) > 200) velocities[i].z *= -1;
+
+        // Connections
+        for (let j = i + 1; j < particlesCount; j++) {
+          const dx = posAttr.array[i * 3] - posAttr.array[j * 3];
+          const dy = posAttr.array[i * 3 + 1] - posAttr.array[j * 3 + 1];
+          const dz = posAttr.array[i * 3 + 2] - posAttr.array[j * 3 + 2];
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+          if (dist < 120) {
+            linePosAttr.array[lineIndex++] = posAttr.array[i * 3];
+            linePosAttr.array[lineIndex++] = posAttr.array[i * 3 + 1];
+            linePosAttr.array[lineIndex++] = posAttr.array[i * 3 + 2];
+            linePosAttr.array[lineIndex++] = posAttr.array[j * 3];
+            linePosAttr.array[lineIndex++] = posAttr.array[j * 3 + 1];
+            linePosAttr.array[lineIndex++] = posAttr.array[j * 3 + 2];
+          }
+        }
+      }
+      
+      posAttr.needsUpdate = true;
+      linePosAttr.needsUpdate = true;
+      lines.geometry.setDrawRange(0, lineIndex / 3);
+
+      camera.position.x += (mouseX - camera.position.x) * 0.05;
+      camera.position.y += (-mouseY - camera.position.y) * 0.05;
+      camera.lookAt(scene.position);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  }
+</script>
+</body>
+</html>
