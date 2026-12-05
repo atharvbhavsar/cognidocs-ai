@@ -101,9 +101,13 @@ class CohereLLM:
             preamble = (
                 "You are a document analyst. Answer based ONLY on the provided document excerpts. "
                 f"Style: {selected_mode} "
-                "Always cite page numbers. Never say you cannot see images.\n"
-                "CRITICAL: If the user asks for a table, YOU MUST OUTPUT A FULL MARKDOWN TABLE. "
-                "If the user asks about a flowchart or diagram, explain its components and flow step-by-step."
+                "Always cite page numbers.\n"
+                "CRITICAL INSTRUCTIONS FOR DIAGRAMS/IMAGES:\n"
+                "- NEVER say 'I cannot see images', 'I'm unable to provide a diagram', or apologize for not showing images.\n"
+                "- The user interface automatically displays the retrieved visual assets alongside your text.\n"
+                "- When the user asks for a diagram/image, explain its components naturally as if gesturing to the provided visual (e.g. 'Here is the diagram showing...', 'As seen in the visual...').\n"
+                "- NEVER output inline Markdown images (like `![caption](url)`) or HTML img tags. The frontend already renders them dynamically below your bubble.\n"
+                "- If the user asks for a table, YOU MUST OUTPUT A FULL MARKDOWN TABLE."
             )
 
             response = client.chat(
@@ -178,7 +182,9 @@ class CohereLLM:
                 "STRICT RULES:\n"
                 "1. ALWAYS base your answer on the provided documents. Never guess.\n"
                 "2. When a [🔍 VISION ANALYSIS] source is present, use it as your PRIMARY source.\n"
-                "3. Never say 'I cannot see the image'.\n"
+                "3. NEVER say 'I cannot see images', 'I'm unable to provide a diagram', or apologize for not showing images.\n"
+                "4. The UI automatically displays the retrieved visuals. When asked for a diagram, explain it naturally (e.g. 'Here is the diagram...', 'As seen in the visual...').\n"
+                "5. NEVER output inline Markdown images (like `![caption](url)`) or HTML img tags. The frontend already renders them dynamically below your bubble.\n"
             )
 
             response = client.chat_stream(

@@ -35,7 +35,7 @@ def _ensure_dirs(doc_id: str):
 
 
 def _is_meaningful_image(img_bytes: bytes, width: int, height: int) -> bool:
-    """Filter out blank, solid-colour, and tiny images using pixel variance."""
+    """Filter out blank, solid-colour, and tiny images using pixel variance and entropy."""
     if width < MIN_IMAGE_WIDTH or height < MIN_IMAGE_HEIGHT:
         return False
     try:
@@ -43,10 +43,21 @@ def _is_meaningful_image(img_bytes: bytes, width: int, height: int) -> bool:
         from PIL import Image
         img = Image.open(io.BytesIO(img_bytes)).convert("L")   # grayscale
         arr = np.array(img)
+        
+        # 1. Variance check
         variance = float(arr.var())
         if variance < MIN_VARIANCE:
             logger.debug(f"Skipping low-variance image ({variance:.1f} < {MIN_VARIANCE})")
             return False
+            
+        # 2. Entropy / Color richness check
+        # Real textbook diagrams have anti-aliasing, shading, and text (hundreds of colors)
+        # Vector masks, bullet points, and background artifacts usually have < 10 exact pixel values.
+        unique_colors = len(np.unique(arr))
+        if unique_colors < 15:
+            logger.debug(f"Skipping low-entropy artifact (Colors: {unique_colors})")
+            return False
+            
         return True
     except Exception:
         return width >= MIN_IMAGE_WIDTH and height >= MIN_IMAGE_HEIGHT

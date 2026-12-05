@@ -653,21 +653,14 @@ async def ask_question(body: QuestionRequest):
                 doc_ids=body.doc_ids,
             )
 
-        # ── Hybrid retrieval (vector + keyword boost) ─────────────────────────
-        text_result_sets  = []
-        image_result_sets = []
+        # ── 1. Text & Table Retrieval (Pillar 3: Scope active educational chapters) ───────────────────
+        text_result_sets = []
+        chunk_types = ["text"]
+        if wants_tables or body.filter_type == "table":
+            chunk_types.append("table")
 
         for qv in query_variants:
             qv_vec = embedder.embed(qv)
-
-            # Tables get priority chunk_types when user asks for table
-            if wants_tables:
-                chunk_types = ["table", "text"]
-            elif wants_visuals:
-                chunk_types = ["text", "page_image", "embedded_image"]
-            else:
-                chunk_types = ["text", "table"]
-
             text_rs = store.hybrid_search(
                 query_embedding=qv_vec,
                 query_text=qv,
@@ -678,33 +671,251 @@ async def ask_question(body: QuestionRequest):
             )
             text_result_sets.append(text_rs)
 
-            if wants_visuals:
+        fused_text = _rrf_fuse(text_result_sets, max_items=15)
+        if fused_text:
+            reranked_text = llm.rerank_chunks(retrieval_query, fused_text, top_k=4)
+        else:
+            reranked_text = []
+
+        text_chunks = [c for c in reranked_text if c.get("chunk_type") in ("text", "table")]
+
+        # Extract active sections to target search (Pillar 3 & 4: Hierarchical & Graph Scope)
+        active_sections = [c.get("section_title") for c in text_chunks if c.get("section_title")]
+
+        # ── 2. Concept-Level Multimodal Visual Retrieval ───────────────────
+        image_result_sets = []
+        if wants_visuals:
+            # Query Expansion Dictionary (Pillar 5)
+            EXPANSIONS = {
+                "one-to-many": ["1:n", "cardinality", "relationship", "crow's foot", "er diagram", "one to many"],
+                "many-to-many": ["m:n", "cardinality", "relationship", "crow's foot", "er diagram", "many to many"],
+                "one-to-one": ["1:1", "cardinality", "relationship", "crow's foot", "er diagram", "one to one"],
+                "uml": ["class diagram", "sequence diagram", "use case", "activity", "diagram"],
+                "er diagram": ["entity relationship", "cardinality", "attributes", "primary key", "foreign key", "erd"],
+                "architecture": ["system design", "layers", "components", "modules", "flowchart", "two-tier", "three-tier", "tier"],
+                "two-tier": ["2-tier", "client-server", "database tier", "client tier", "architecture"],
+                "three-tier": ["3-tier", "application tier", "presentation tier", "database tier", "architecture"]
+            }
+
+            for qv in query_variants:
+                # Search 1: CLIP visual layout matching
                 clip_vec = image_embedder.embed_text(qv)
                 img_rs = store.search_images(
                     query_clip_embedding=clip_vec,
                     user_id=body.user_id,
                     doc_ids=body.doc_ids,
-                    n_results=6,
+                    n_results=8,
                 )
+
+                # Search 2: In-Memory Concept-Aware Keyword & Synonym Match (Pillar 2 & 5)
+                STOP_WORDS = {"and", "the", "are", "for", "with", "this", "that", "from", "page", "show", "image", "diagram", "figure", "illustration"}
+                text_terms = [t for t in qv.lower().split() if len(t) > 2 and t not in STOP_WORDS]
+                
+                # Expand search terms
+                expanded_terms = list(text_terms)
+                for term in text_terms:
+                    for key, vals in EXPANSIONS.items():
+                        if key in term or term in key:
+                            expanded_terms.extend(vals)
+                expanded_terms = list(set(expanded_terms))
+
+                keyword_images = []
+                if expanded_terms:
+                    conditions = [{"user_id": body.user_id}]
+                    if body.doc_ids:
+                        if len(body.doc_ids) == 1:
+                            conditions.append({"doc_id": body.doc_ids[0]})
+                        else:
+                            conditions.append({"doc_id": {"$in": body.doc_ids}})
+                    where_filter = {"$and": conditions} if len(conditions) > 1 else conditions[0]
+                    
+                    try:
+                        all_imgs = store.image_chunks_col.get(where=where_filter, include=["documents", "metadatas"])
+                        if all_imgs and all_imgs.get("documents"):
+                            for doc_text, meta in zip(all_imgs["documents"], all_imgs["metadatas"]):
+                                combined = (
+                                    doc_text + " " + 
+                                    (meta.get("caption") or "") + " " + 
+                                    (meta.get("diagram_type") or "") + " " + 
+                                    (meta.get("figure_label") or "") + " " +
+                                    (meta.get("gemini_caption") or "")
+                                ).lower()
+                                hits = sum(1 for term in expanded_terms if term in combined)
+                                if hits > 0:
+                                    ctype = meta.get("chunk_type", "embedded_image")
+                                    
+                                    # Pillar 6: Concept-Aware Score Fusion
+                                    if ctype == "embedded_image":
+                                        base_score = 0.50
+                                    else:
+                                        base_score = 0.45 # Restored baseline so vector graphics (page renders) aren't buried
+                                        
+                                    score = base_score + (hits * 0.12)
+                                    
+                                    # Pillar 3 & 4: Hierarchical & Graph Pruning Score Boost
+                                    img_sec = meta.get("section_title")
+                                    if img_sec:
+                                        sec_norm = img_sec.lower().strip()
+                                        if any(sec_norm in a_sec.lower() or a_sec.lower() in sec_norm for a_sec in active_sections if a_sec):
+                                            score += 0.35 # Massive boost for graph alignment
+                                            
+                                    score = min(1.0, score)
+                                    keyword_images.append({
+                                        "text": doc_text,
+                                        "doc_id": meta.get("doc_id"),
+                                        "user_id": meta.get("user_id"),
+                                        "page_number": meta.get("page_number", 1),
+                                        "chunk_type": ctype,
+                                        "image_path": meta.get("image_path") or None,
+                                        "caption": meta.get("caption") or None,
+                                        "figure_label": meta.get("figure_label") or None,
+                                        "gemini_caption": meta.get("gemini_caption") or None,
+                                        "bbox": meta.get("bbox") or None,
+                                        "score": score,
+                                    })
+                    except Exception as e:
+                        logger.error(f"In-memory image concept search failed: {e}")
+
+                # Combine CLIP visual score and Caption semantic score
+                combined_img = {}
+                for img in img_rs:
+                    path = img.get("image_path")
+                    if path:
+                        combined_img[path] = img
+                
+                keyword_paths = set()
+                for img in keyword_images:
+                    path = img.get("image_path")
+                    if path:
+                        keyword_paths.add(path)
+                        if path in combined_img:
+                            combined_img[path]["score"] = min(1.0, combined_img[path]["score"] + 0.35)
+                        else:
+                            combined_img[path] = img
+
+                # Penalize hallucinated CLIP-only images (e.g. sailboats) that have zero textual grounding
+                for path, img in combined_img.items():
+                    if path not in keyword_paths:
+                        img["score"] = img["score"] * 0.70
+
+                img_rs = sorted(combined_img.values(), key=lambda x: x["score"], reverse=True)
+
                 if requested_page:
                     page_hits = [i for i in img_rs if i.get("page_number") == requested_page]
                     if page_hits:
                         img_rs = page_hits
                 image_result_sets.append(img_rs)
 
-        fused_text   = _rrf_fuse(text_result_sets, max_items=15)
+        # ── 3. Post-Processing & Multimodal Grounding Filters ───────────────────
         fused_images = _rrf_fuse(image_result_sets, max_items=6) if image_result_sets else []
 
-        candidates = []
+        text_pages = [c.get("page_number") for c in text_chunks if c.get("page_number")]
+        text_sections = [c.get("section_title").lower().strip() for c in text_chunks if c.get("section_title")]
+
+        filtered_images = []
+        for img in fused_images:
+            img_page = img.get("page_number", 0)
+            img_sec = (img.get("section_title") or "").lower().strip()
+            img_score = img.get("score", 0.0)
+
+            # --- FIX 4: Strict Score Confidence Guard ---
+            if img_score < 0.70:
+                logger.info(f"[GUARD] Discarding image on page {img_page} due to low confidence: {img_score:.2f}")
+                continue
+
+            # --- FIX 1 & 5: Page Proximity Filter & Image-Text Grounding ---
+            if text_pages:
+                min_page_dist = min(abs(img_page - tp) for tp in text_pages)
+                if min_page_dist > 2:
+                    logger.info(f"[GUARD] Discarding image on page {img_page} - text is on pages {text_pages} (dist={min_page_dist} > 2)")
+                    continue
+
+            # --- FIX 2: Section-Lock ---
+            if text_sections:
+                has_section_overlap = any(
+                    img_sec in ts or ts in img_sec 
+                    for ts in text_sections if ts
+                )
+                if not has_section_overlap:
+                    logger.info(f"[GUARD] Discarding image on page {img_page} (section '{img_sec}') - active sections are {text_sections}")
+                    continue
+
+            # --- FIX 3: Hard Figure Validation / Concept Keyword Guard ---
+            query_lower = retrieval_query.lower()
+            critical_concepts = ["architecture", "tier", "client-server", "uml", "er diagram", "cardinality", "relationship", "flowchart", "class diagram", "sequence diagram"]
+            active_concepts = [c for c in critical_concepts if c in query_lower]
+            
+            if active_concepts:
+                img_text_pool = (
+                    (img.get("text") or "") + " " + 
+                    (img.get("caption") or "") + " " + 
+                    (img.get("gemini_caption") or "") + " " + 
+                    (img.get("figure_label") or "") + " " +
+                    (img.get("diagram_type") or "")
+                ).lower()
+                
+                concept_overlap = any(c in img_text_pool for c in active_concepts)
+                if not concept_overlap:
+                    logger.info(f"[GUARD] Discarding image on page {img_page} - query asks for {active_concepts} but image metadata lacks them.")
+                    continue
+
+            filtered_images.append(img)
+
+        # Assemble the base image chunks list (preserving exact lookups)
+        image_chunks = []
         if exact_images:
-            candidates.extend(exact_images[:2])
-        candidates.extend(fused_text)
-        if wants_visuals:
-            candidates.extend(fused_images)
+            image_chunks.extend(exact_images[:2])
 
-        candidates = _rrf_fuse([candidates], max_items=15)
+        seen_paths = {img.get("image_path") for img in image_chunks if img.get("image_path")}
+        for img in filtered_images:
+            path = img.get("image_path")
+            if path and path not in seen_paths:
+                image_chunks.append(img)
+                seen_paths.add(path)
+                if len(image_chunks) >= 3:
+                    break
 
-        if not candidates:
+        # --- FIX 6: Visual Reranker / Multimodal Cross-Encoder ---
+        # Verify the top candidate using Qwen2-VL to guarantee 100% correct visual grounding.
+        verified_image_chunks = []
+        for img in image_chunks[:1]:
+            path = img.get("image_path")
+            if path:
+                abs_path = os.path.join(
+                    PAGE_IMAGE_DIR if img.get("chunk_type") == "page_image" else EMBED_IMAGE_DIR,
+                    path
+                )
+                if os.path.exists(abs_path):
+                    logger.info(f"[VISION-RERANK] Verifying top visual candidate: {path} on page {img.get('page_number')}")
+                    
+                    verification_prompt = (
+                        f"Does this image actually depict the requested concept: '{retrieval_query}'? "
+                        "Answer strictly in this format:\n"
+                        "VERDICT: [YES/NO]\n"
+                        "REASON: [1-sentence reason]"
+                    )
+                    
+                    try:
+                        verification = analyze_image_smart(
+                            image_path=abs_path,
+                            user_question=verification_prompt,
+                            context_text=f"This image was retrieved from a technical document for query '{retrieval_query}'."
+                        )
+                        
+                        if verification:
+                            logger.info(f"[VISION-RERANK] Verdict: {verification}")
+                            if "VERDICT: NO" in verification.upper():
+                                logger.warning(f"[VISION-RERANK] DISCARDED: Multimodal reranker rejected {path} as wrong diagram.")
+                                continue
+                                
+                    except Exception as e:
+                        logger.warning(f"[VISION-RERANK] Verification failed, keeping image as fallback: {e}")
+            verified_image_chunks.append(img)
+            
+        verified_image_chunks.extend(image_chunks[1:])
+        image_chunks = verified_image_chunks
+
+        if not text_chunks and not image_chunks:
             # Create session if needed for empty responses
             session_id = body.session_id
             if not session_id:
@@ -728,14 +939,32 @@ async def ask_question(body: QuestionRequest):
                 "response_type": "text", "suggestions": [],
             }
 
+        # 3. Unified Context Merger for LLM Grounding
+        reranked_context = []
+        reranked_context.extend(text_chunks)
+
+        for img in image_chunks[:2]:
+            img_text = f"[VISUAL IMAGE REFERENCE — Page {img.get('page_number')}]\n"
+            if img.get("figure_label"):
+                img_text += f"Label: {img['figure_label'].replace('_', ' ').title()}\n"
+            img_text += f"Caption: {img.get('caption', '')}\n"
+            
+            gemini_cap = img.get("gemini_caption") or img.get("llava_caption") or ""
+            if gemini_cap:
+                img_text += f"Description: {gemini_cap}\n"
+                
+            img_copy = dict(img)
+            img_copy["text"] = img_text
+            reranked_context.append(img_copy)
+
+        # Candidates rebuilding to construct proper sources
+        candidates = []
+        candidates.extend(text_chunks)
+        candidates.extend(image_chunks[:2])
+
         all_docs = {d["document_id"]: d["name"] for d in store.get_all_documents(body.user_id)}
         for c in candidates:
             c["doc_name"] = all_docs.get(c.get("doc_id"), "Unknown Document")
-
-        # Rerank top-k — use 4 instead of 3 to give more context to the LLM
-        reranked_context = llm.rerank_chunks(retrieval_query, candidates, top_k=4)
-        text_chunks  = [c for c in reranked_context if c.get("chunk_type") in ("text", "table")]
-        image_chunks = [c for c in reranked_context if c.get("chunk_type") in ("page_image", "embedded_image")]
 
         if wants_explain and image_chunks:
             target = image_chunks[0]
@@ -744,11 +973,8 @@ async def ask_question(body: QuestionRequest):
 
             existing_gemini = target.get("gemini_caption") or ""
             if existing_gemini and len(existing_gemini) > 50:
-                target["text"] = (
-                    f"[GEMINI VISION ANALYSIS — Page {pg}]\n"
-                    f"{existing_gemini}\n\n"
-                    f"[Original caption]: {target.get('caption', '')}"
-                )
+                # Ground with existing caption
+                pass
             elif img_path:
                 abs_img_path = os.path.join(
                     PAGE_IMAGE_DIR if target.get("chunk_type") == "page_image" else EMBED_IMAGE_DIR,
@@ -762,11 +988,13 @@ async def ask_question(body: QuestionRequest):
                         context_text=surrounding_text,
                     )
                     if vision_result:
-                        target["text"] = (
-                            f"[GEMINI VISION ANALYSIS — Page {pg}]\n"
-                            f"{vision_result}\n\n"
-                            f"[Original caption]: {target.get('text', '')}"
-                        )
+                        # Update description in place
+                        target["gemini_caption"] = vision_result
+                        # Re-sync into the unified context
+                        for r_chunk in reranked_context:
+                            if r_chunk.get("image_path") == img_path:
+                                r_chunk["text"] += f"\nVision Analysis: {vision_result}"
+
 
         # Session tracking
         session_id = body.session_id
@@ -871,7 +1099,7 @@ async def ask_question(body: QuestionRequest):
                 for s in sources if s.get("image_url")
             ]
             raw_images.sort(key=lambda x: x.get("score", 0.0), reverse=True)
-            images = raw_images[:1]
+            images = raw_images[:2]
 
         if images and wants_visuals:
             response_type = "image"

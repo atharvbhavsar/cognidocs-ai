@@ -1926,7 +1926,11 @@ function escHtml(str) { return String(str).replace(/</g, '&lt;').replace(/>/g, '
 function renderMarkdown(md, sources = []) {
   if (!md) return '';
   try {
-    let rendered = marked.parse(md);
+    // Strip broken inline markdown images (like ![caption](path)) and raw HTML img tags
+    let cleanMd = md.replace(/!\[.*?\]\(.*?\)/g, '');
+    cleanMd = cleanMd.replace(/<img[^>]*>/gi, '');
+    
+    let rendered = marked.parse(cleanMd);
     
     // Replace [1], [2], etc with clickable badges if sources exist
     if (sources && sources.length) {
